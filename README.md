@@ -64,18 +64,19 @@ The domain is registered at GoDaddy. Before the move its DNS was hosted at GoDad
   * TXT `@`: `v=spf1 include:dc-aa8e722993._spfm.thesocialclubkids.com ~all`
   * TXT `dc-aa8e722993._spfm`: `v=spf1 include:_spf.google.com ~all` (the root SPF record depends on it)
   * TXT `@`: `google-site-verification=...` (keeps Search Console verified)
-  * Temporary, so the old site keeps working while nameservers propagate: A `@` 198.202.211.1 and CNAME `www` cdn.webflow.com (Webflow)
+  * Temporary while nameservers propagated, now removed: A `@` 198.202.211.1 and CNAME `www` cdn.webflow.com (Webflow)
   * Not copied: `_domainconnect` (a GoDaddy only feature)
 * Settings: SSL Full (strict), Always Use HTTPS, minimum TLS 1.2, TLS 1.3, Automatic HTTPS Rewrites, Rocket Loader **off** (it conflicts with the Content Security Policy), Email Obfuscation **off** (it rewrites `mailto:` links into a JavaScript decoded placeholder, which screen readers and no JavaScript visitors read as "[email protected]").
-* Redirect rule: `thesocialclubkids.com/*` to `https://www.thesocialclubkids.com/*`, 301, query string kept. It takes effect once the apex is proxied (step 3).
+* Redirect rule: `thesocialclubkids.com/*` to `https://www.thesocialclubkids.com/*`, 301, query string kept. It runs before the Worker, so the apex never serves pages itself.
 
-**Steps to finish:**
+**Finished 2026-12-02:**
 
-1. **GoDaddy** (needs the GoDaddy login): **My Products > thesocialclubkids.com > DNS > Nameservers > Change nameservers > I'll use my own nameservers**, replace both with `kira.ns.cloudflare.com` and `viddy.ns.cloudflare.com`, and save. Nothing breaks during propagation because Cloudflare answers with the same records GoDaddy had.
-2. Wait for the zone to show **Active** in Cloudflare (usually under an hour; **Overview > Check nameservers now** speeds it up) and for **SSL/TLS > Edge Certificates** to show the Universal certificate as **Active**.
-3. Switch the site to the Worker: in **DNS > Records** delete the temporary A `@` and CNAME `www` Webflow records, then in **Workers & Pages > thesocialclubkids > Settings > Domains & Routes > Add > Custom Domain** add `www.thesocialclubkids.com` and `thesocialclubkids.com`. Cloudflare creates the DNS records and certificates itself.
-4. Check: `https://www.thesocialclubkids.com/` serves this site, `https://thesocialclubkids.com/anything?x=1` answers 301 to `https://www.thesocialclubkids.com/anything?x=1`, and a test email to `contact@thesocialclubkids.com` arrives.
-5. Afterwards: submit the sitemap in Search Console, send one test through the contact form (FormSubmit may ask to activate again for the new domain, see below), and cancel the Webflow site plan once the new site has been live for a few days.
+1. GoDaddy nameservers changed to `kira.ns.cloudflare.com` and `viddy.ns.cloudflare.com`. The zone went **Active** and the Universal certificate was issued.
+2. The temporary Webflow records (A `@`, CNAME `www`) were deleted and the Worker got two custom domains: `www.thesocialclubkids.com` and `thesocialclubkids.com`. Cloudflare manages their DNS records and certificates.
+3. Checked: `https://www.thesocialclubkids.com/` serves this site (indexable, canonical, sitemap and robots.txt in place), the apex and `http://` answer 301 to `https://www.thesocialclubkids.com/` with path and query kept, the Instagram feed loads, and the Google Workspace MX and SPF records are unchanged.
+4. Cloudflare Web Analytics is injected automatically on the zone. The Content Security Policy allows its beacon (`https://static.cloudflareinsights.com` in `script-src`, `https://cloudflareinsights.com` in `connect-src`). The privacy policy already names it. Visitor stats are under **Analytics & Logs > Web Analytics** in Cloudflare.
+
+Still to do by hand: submit `https://www.thesocialclubkids.com/sitemap.xml` in Google Search Console, send one test through the contact form (FormSubmit may ask to activate again for the new domain, see below), send a test email to `contact@thesocialclubkids.com`, and cancel the Webflow site plan once the new site has been live for a few days.
 
 Email hardening (optional, not done): Google Workspace DKIM is not set up (no `google._domainkey` record) and there is no DMARC record. Generate the DKIM key in **Google Admin > Apps > Google Workspace > Gmail > Authenticate email**, add it in Cloudflare as a TXT record, then add `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:contact@thesocialclubkids.com` and tighten the policy later.
 
@@ -83,7 +84,7 @@ Email hardening (optional, not done): Google Workspace DKIM is not set up (no `g
 
 The form posts to [FormSubmit](https://formsubmit.co), which emails each submission to the address in the form's `action` (`contact@thesocialclubkids.com`). `main.js` sends it as JSON to FormSubmit's `/ajax/` endpoint and shows the thank you message in place. Without JavaScript the browser posts the form to FormSubmit, which shows a CAPTCHA and then redirects to `/thanks/` (the `_next` field).
 
-**Activation (one time).** The first submission doesn't arrive. FormSubmit emails `contact@thesocialclubkids.com` an "Activate Form" link instead; click it and later submissions are delivered. If FormSubmit asks for activation again after the domain moves from workers.dev to thesocialclubkids.com, click the new link the same way.
+**Activation (one time).** The first submission doesn't arrive. FormSubmit emails `contact@thesocialclubkids.com` an "Activate Form" link instead; click it and later submissions are delivered. If FormSubmit asks for activation again now that the site runs on www.thesocialclubkids.com, click the new link the same way.
 
 **Hide the address (after activation).** FormSubmit then provides a random alias string. Replace the email in the form `action` with it (`https://formsubmit.co/<alias>`) so the address isn't in the page source.
 
